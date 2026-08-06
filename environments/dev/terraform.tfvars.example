@@ -1,0 +1,4 @@
+aws_profile  = "jayaraj-admin"
+aws_region   = "eu-west-2"
+project_name = "cloudcart"
+environment  = "dev"
