@@ -18,3 +18,22 @@ output "name_prefix" {
   description = "Standard resource naming prefix"
   value       = local.name_prefix
 }
+output "web_instance_id" {
+  description = "ID of the CloudCart EC2 web server"
+  value       = module.compute.instance_id
+}
+
+output "web_public_ip" {
+  description = "Public IPv4 address of the CloudCart EC2 web server"
+  value       = module.compute.public_ip
+}
+
+output "web_public_dns" {
+  description = "Public DNS name of the CloudCart EC2 web server"
+  value       = module.compute.public_dns
+}
+
+output "web_private_ip" {
+  description = "Private IPv4 address of the CloudCart EC2 web server"
+  value       = module.compute.private_ip
+}
