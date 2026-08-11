@@ -1,0 +1,115 @@
+name: Deploy CloudCart Web
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "modules/compute/web/**"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: eu-west-2
+
+jobs:
+  deploy:
+    name: Deploy CloudCart Website
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: cloudcart-${{ github.run_id }}
+
+      - name: Find CloudCart EC2 instance
+        id: instance
+        shell: bash
+        run: |
+          INSTANCE_ID=$(aws ec2 describe-instances \
+            --filters \
+              "Name=tag:Name,Values=cloudcart-dev-web" \
+              "Name=instance-state-name,Values=running" \
+            --query "Reservations[].Instances[].InstanceId" \
+            --output text)
+
+          if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" = "None" ]; then
+            echo "CloudCart EC2 instance not found"
+            exit 1
+          fi
+
+          echo "instance_id=$INSTANCE_ID" >> "$GITHUB_OUTPUT"
+          echo "Target instance: $INSTANCE_ID"
+
+      - name: Encode website
+        shell: bash
+        run: |
+          base64 -w 0 modules/compute/web/index.html > /tmp/index.b64
+
+      - name: Deploy website through SSM
+        id: deploy
+        shell: bash
+        run: |
+          INSTANCE_ID="${{ steps.instance.outputs.instance_id }}"
+          HTML_B64=$(cat /tmp/index.b64)
+
+          cat > /tmp/ssm-parameters.json <<EOF
+          {
+            "commands": [
+              "echo '$HTML_B64' | base64 -d > /usr/share/nginx/html/index.html",
+              "nginx -t",
+              "systemctl restart nginx"
+            ]
+          }
+          EOF
+
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "Deploy CloudCart ${GITHUB_SHA}" \
+            --parameters file:///tmp/ssm-parameters.json \
+            --query "Command.CommandId" \
+            --output text)
+
+          echo "command_id=$COMMAND_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for deployment
+        shell: bash
+        run: |
+          aws ssm wait command-executed \
+            --command-id "${{ steps.deploy.outputs.command_id }}" \
+            --instance-id "${{ steps.instance.outputs.instance_id }}"
+
+      - name: Verify deployment
+        shell: bash
+        run: |
+          aws ssm get-command-invocation \
+            --command-id "${{ steps.deploy.outputs.command_id }}" \
+            --instance-id "${{ steps.instance.outputs.instance_id }}" \
+            --query '{Status:Status,Output:StandardOutputContent,Errors:StandardErrorContent}' \
+            --output json
+
+      - name: Check website
+        shell: bash
+        run: |
+          PUBLIC_IP=$(aws ec2 describe-instances \
+            --instance-ids "${{ steps.instance.outputs.instance_id }}" \
+            --query "Reservations[0].Instances[0].PublicIpAddress" \
+            --output text)
+
+          curl \
+            --fail \
+            --retry 6 \
+            --retry-delay 5 \
+            "http://$PUBLIC_IP" \
+            | grep "Fresh Food. Delivered Fast."
