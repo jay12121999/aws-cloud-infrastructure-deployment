@@ -1,42 +1,37 @@
-# Secure AWS Cloud Infrastructure Deployment
+# CloudCart — Secure AWS Infrastructure Deployment
 
-This project demonstrates the design and deployment of a secure AWS cloud environment using Terraform and GitHub Actions.
+CloudCart is a portfolio infrastructure project demonstrating how a secure AWS environment can be provisioned and managed using Terraform.
 
-## Business scenario
+The project focuses on Infrastructure as Code, network segmentation, IAM, secure compute, managed databases, encrypted storage and infrastructure monitoring.
 
-CloudCart is a fictional e-commerce company requiring secure, repeatable and maintainable AWS infrastructure for a web application.
+## Architecture
 
-## Planned architecture
+The environment includes:
 
 - Custom Amazon VPC
-- Public web subnet
+- Public application subnet
 - Private database subnets across two Availability Zones
-- Internet Gateway and route tables
+- Internet Gateway
 - Amazon EC2 web server
-- Amazon RDS PostgreSQL database
-- Amazon S3 storage
-- IAM roles and least-privilege access
-- Amazon CloudWatch monitoring
-- AWS Budgets cost controls
-
-## DevOps tools
-
+- Amazon RDS PostgreSQL
+- Amazon S3
+- AWS IAM
+- AWS Systems Manager
+- Amazon CloudWatch
 - Terraform
-- Git
-- GitHub
-- GitHub Actions
-- AWS CLI
-- Visual Studio Code
 
-## Security objectives
+Detailed architecture:
 
-- Keep the database inaccessible from the public internet
-- Use security groups for network segmentation
-- Encrypt S3 and RDS storage
-- Use IAM roles instead of embedded credentials
-- Authenticate GitHub Actions through AWS OIDC
-- Exclude Terraform state and secrets from Git
+[Architecture Documentation](docs/architecture.md)
 
-## Project status
+## Infrastructure Modules
 
-Project repository and local development environment setup in progress.
+```text
+modules/
+├── networking/
+├── security/
+├── iam/
+├── compute/
+├── storage/
+├── database/
+└── monitoring/
