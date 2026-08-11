@@ -37,3 +37,26 @@ output "web_private_ip" {
   description = "Private IPv4 address of the CloudCart EC2 web server"
   value       = module.compute.private_ip
 }
+output "storage_bucket_name" {
+  description = "Name of the CloudCart S3 storage bucket"
+  value       = module.storage.bucket_name
+}
+
+output "storage_bucket_arn" {
+  description = "ARN of the CloudCart S3 storage bucket"
+  value       = module.storage.bucket_arn
+}
+output "database_endpoint" {
+  description = "CloudCart PostgreSQL endpoint"
+  value       = module.database.db_endpoint
+}
+
+output "database_port" {
+  description = "CloudCart PostgreSQL port"
+  value       = module.database.db_port
+}
+
+output "database_name" {
+  description = "CloudCart PostgreSQL database name"
+  value       = module.database.db_name
+}
